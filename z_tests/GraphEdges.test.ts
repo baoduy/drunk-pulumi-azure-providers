@@ -1,3 +1,4 @@
+import * as pulumi from '@pulumi/pulumi';
 import { expect } from 'chai';
 import sinon from 'sinon';
 import {
@@ -12,6 +13,7 @@ import {
 import {
   GRAPH_V1,
   GraphStub,
+  failedProperties,
   graphReply,
   rejectionOf,
   sentRequest,
@@ -213,4 +215,54 @@ describe('Intune resources without a description', () => {
 
     expect(sentRequest(graph.fetch).body.description).to.equal('');
   });
+});
+
+describe('check at preview, with values Pulumi does not know yet (DRK-2833 rework)', () => {
+  const unknown = pulumi.runtime.unknownValue;
+  const definition = {
+    displayName: 'custom-x',
+    allowedResourceActions: ['Microsoft.Intune_Organization_Read'],
+  };
+  const assignment = {
+    displayName: 'custom-x',
+    roleDefinitionId: 'rd-1',
+    members: ['m'],
+    resourceScopes: ['s'],
+  };
+  const checkDefinition = (news: object) =>
+    new IntuneRoleDefinitionResourceProvider('custom-x').check(
+      {} as never,
+      news as never,
+    );
+  const checkAssignment = (news: object) =>
+    new IntuneRoleAssignmentResourceProvider('custom-x').check(
+      {} as never,
+      news as never,
+    );
+
+  for (const [label, check, valid, field] of [
+    ['role definition', checkDefinition, definition, 'displayName'],
+    ['role definition', checkDefinition, definition, 'allowedResourceActions'],
+    ['role assignment', checkAssignment, assignment, 'displayName'],
+    ['role assignment', checkAssignment, assignment, 'members'],
+    ['role assignment', checkAssignment, assignment, 'resourceScopes'],
+  ] as const) {
+    it(`${label} passes an unknown ${field}`, async () => {
+      const result = await check({ ...valid, [field]: unknown });
+
+      expect(failedProperties(result)).to.deep.equal([]);
+    });
+  }
+
+  for (const [label, check, valid, field] of [
+    ['role definition', checkDefinition, definition, 'allowedResourceActions'],
+    ['role assignment', checkAssignment, assignment, 'members'],
+    ['role assignment', checkAssignment, assignment, 'resourceScopes'],
+  ] as const) {
+    it(`${label} still rejects a non-array ${field} naming it`, async () => {
+      const result = await check({ ...valid, [field]: 'x' });
+
+      expect(failedProperties(result)).to.deep.equal([field]);
+    });
+  }
 });

@@ -74,7 +74,8 @@ export const graphCreate = async (
 /**
  * Input rules shared by the Intune role resources (DRK-2827 R1–R3): `displayName` starts with
  * `custom-` and is at most 128 characters, `description` is at most 1024 characters, and every
- * field named in `lists` is a non-empty array.
+ * field named in `lists` is a non-empty array. A value Pulumi does not know yet (preview) skips
+ * its rule.
  *
  * @internal
  */
@@ -84,17 +85,20 @@ export const intuneRoleFailures = (
 ): pulumi.dynamic.CheckFailure[] => {
   const failures: pulumi.dynamic.CheckFailure[] = [];
   const { displayName, description } = news;
+  const known = (value: unknown) => value !== pulumi.runtime.unknownValue;
 
-  if (!displayName?.startsWith('custom-'))
-    failures.push({
-      property: 'displayName',
-      reason: 'displayName must start with "custom-"',
-    });
-  else if (displayName.length > 128)
-    failures.push({
-      property: 'displayName',
-      reason: 'displayName must be at most 128 characters',
-    });
+  if (known(displayName)) {
+    if (!displayName?.startsWith('custom-'))
+      failures.push({
+        property: 'displayName',
+        reason: 'displayName must start with "custom-"',
+      });
+    else if (displayName.length > 128)
+      failures.push({
+        property: 'displayName',
+        reason: 'displayName must be at most 128 characters',
+      });
+  }
 
   if (description !== undefined && description.length > 1024)
     failures.push({
@@ -104,7 +108,7 @@ export const intuneRoleFailures = (
 
   for (const property of lists) {
     const value = (news as Record<string, unknown>)[property];
-    if (!Array.isArray(value) || value.length === 0)
+    if (known(value) && (!Array.isArray(value) || value.length === 0))
       failures.push({
         property,
         reason: `${property} must list at least one item`,
