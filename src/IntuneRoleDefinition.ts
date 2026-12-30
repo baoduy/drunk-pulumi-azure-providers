@@ -1,5 +1,7 @@
 import * as pulumi from '@pulumi/pulumi';
 import { BaseOptions, BaseProvider, BaseResource } from './BaseProvider';
+import { diffProps, ignoreNotFound } from './AzBase/Helpers';
+import { graphCreate, graphRequest, intuneRoleFailures } from './AzBase/Graph';
 
 interface IntuneRoleDefinitionInputs {
   /** Must start with `custom-`; at most 128 characters. */
@@ -12,7 +14,18 @@ interface IntuneRoleDefinitionInputs {
 
 type IntuneRoleDefinitionOutputs = IntuneRoleDefinitionInputs;
 
-const notImplemented = () => new Error('Not implemented: DRK-2827 Build');
+const ROLE_DEFINITIONS = 'deviceManagement/roleDefinitions';
+
+/** The Graph `deviceAndAppManagementRoleDefinition` fields the inputs set. */
+const toGraph = ({
+  displayName,
+  description,
+  allowedResourceActions,
+}: IntuneRoleDefinitionInputs) => ({
+  displayName,
+  description: description ?? '',
+  rolePermissions: [{ resourceActions: [{ allowedResourceActions }] }],
+});
 
 /** @internal */
 export class IntuneRoleDefinitionResourceProvider implements BaseProvider<
@@ -23,38 +36,45 @@ export class IntuneRoleDefinitionResourceProvider implements BaseProvider<
 
   async check(
     _olds: IntuneRoleDefinitionInputs,
-    _news: IntuneRoleDefinitionInputs,
+    news: IntuneRoleDefinitionInputs,
   ): Promise<pulumi.dynamic.CheckResult> {
-    throw notImplemented();
+    return {
+      inputs: news,
+      failures: intuneRoleFailures(news, ['allowedResourceActions']),
+    };
   }
 
   async diff(
     _id: string,
-    _olds: IntuneRoleDefinitionOutputs,
-    _news: IntuneRoleDefinitionInputs,
+    olds: IntuneRoleDefinitionOutputs,
+    news: IntuneRoleDefinitionInputs,
   ): Promise<pulumi.dynamic.DiffResult> {
-    throw notImplemented();
+    return diffProps(olds, news);
   }
 
   async create(
-    _props: IntuneRoleDefinitionInputs,
+    props: IntuneRoleDefinitionInputs,
   ): Promise<pulumi.dynamic.CreateResult<IntuneRoleDefinitionOutputs>> {
-    throw notImplemented();
+    const id = await graphCreate(ROLE_DEFINITIONS, {
+      ...toGraph(props),
+      isBuiltIn: false,
+    });
+    return { id, outs: props };
   }
 
   async update(
-    _id: string,
+    id: string,
     _olds: IntuneRoleDefinitionOutputs,
-    _news: IntuneRoleDefinitionInputs,
+    news: IntuneRoleDefinitionInputs,
   ): Promise<pulumi.dynamic.UpdateResult<IntuneRoleDefinitionOutputs>> {
-    throw notImplemented();
+    await graphRequest('PATCH', `${ROLE_DEFINITIONS}/${id}`, toGraph(news));
+    return { outs: news };
   }
 
-  async delete(
-    _id: string,
-    _props: IntuneRoleDefinitionOutputs,
-  ): Promise<void> {
-    throw notImplemented();
+  async delete(id: string, _props: IntuneRoleDefinitionOutputs): Promise<void> {
+    await graphRequest('DELETE', `${ROLE_DEFINITIONS}/${id}`).catch(
+      ignoreNotFound,
+    );
   }
 }
 

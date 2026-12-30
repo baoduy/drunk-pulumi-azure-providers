@@ -1,5 +1,7 @@
 import * as pulumi from '@pulumi/pulumi';
 import { BaseOptions, BaseProvider, BaseResource } from './BaseProvider';
+import { diffProps, ignoreNotFound } from './AzBase/Helpers';
+import { graphCreate, graphRequest, intuneRoleFailures } from './AzBase/Graph';
 
 interface IntuneRoleAssignmentInputs {
   /** Must start with `custom-`; at most 128 characters. */
@@ -16,7 +18,20 @@ interface IntuneRoleAssignmentInputs {
 
 type IntuneRoleAssignmentOutputs = IntuneRoleAssignmentInputs;
 
-const notImplemented = () => new Error('Not implemented: DRK-2827 Build');
+const ROLE_ASSIGNMENTS = 'deviceManagement/roleAssignments';
+
+/** The Graph `deviceAndAppManagementRoleAssignment` fields an update may change (not the role definition). */
+const toGraph = ({
+  displayName,
+  description,
+  members,
+  resourceScopes,
+}: IntuneRoleAssignmentInputs) => ({
+  displayName,
+  description: description ?? '',
+  members,
+  resourceScopes,
+});
 
 /** @internal */
 export class IntuneRoleAssignmentResourceProvider implements BaseProvider<
@@ -27,38 +42,49 @@ export class IntuneRoleAssignmentResourceProvider implements BaseProvider<
 
   async check(
     _olds: IntuneRoleAssignmentInputs,
-    _news: IntuneRoleAssignmentInputs,
+    news: IntuneRoleAssignmentInputs,
   ): Promise<pulumi.dynamic.CheckResult> {
-    throw notImplemented();
+    const failures = intuneRoleFailures(news, ['members', 'resourceScopes']);
+    if (!news.roleDefinitionId)
+      failures.push({
+        property: 'roleDefinitionId',
+        reason: 'roleDefinitionId is required',
+      });
+    return { inputs: news, failures };
   }
 
+  /** A new role definition replaces the assignment; every other input updates in place. */
   async diff(
     _id: string,
-    _olds: IntuneRoleAssignmentOutputs,
-    _news: IntuneRoleAssignmentInputs,
+    olds: IntuneRoleAssignmentOutputs,
+    news: IntuneRoleAssignmentInputs,
   ): Promise<pulumi.dynamic.DiffResult> {
-    throw notImplemented();
+    return diffProps(olds, news, { replaceKeys: ['roleDefinitionId'] });
   }
 
   async create(
-    _props: IntuneRoleAssignmentInputs,
+    props: IntuneRoleAssignmentInputs,
   ): Promise<pulumi.dynamic.CreateResult<IntuneRoleAssignmentOutputs>> {
-    throw notImplemented();
+    const id = await graphCreate(ROLE_ASSIGNMENTS, {
+      ...toGraph(props),
+      'roleDefinition@odata.bind': `https://graph.microsoft.com/v1.0/deviceManagement/roleDefinitions/${props.roleDefinitionId}`,
+    });
+    return { id, outs: props };
   }
 
   async update(
-    _id: string,
+    id: string,
     _olds: IntuneRoleAssignmentOutputs,
-    _news: IntuneRoleAssignmentInputs,
+    news: IntuneRoleAssignmentInputs,
   ): Promise<pulumi.dynamic.UpdateResult<IntuneRoleAssignmentOutputs>> {
-    throw notImplemented();
+    await graphRequest('PATCH', `${ROLE_ASSIGNMENTS}/${id}`, toGraph(news));
+    return { outs: news };
   }
 
-  async delete(
-    _id: string,
-    _props: IntuneRoleAssignmentOutputs,
-  ): Promise<void> {
-    throw notImplemented();
+  async delete(id: string, _props: IntuneRoleAssignmentOutputs): Promise<void> {
+    await graphRequest('DELETE', `${ROLE_ASSIGNMENTS}/${id}`).catch(
+      ignoreNotFound,
+    );
   }
 }
 
