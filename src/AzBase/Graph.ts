@@ -74,8 +74,8 @@ export const graphCreate = async (
 /**
  * Input rules shared by the Intune role resources (DRK-2827 R1–R3): `displayName` starts with
  * `custom-` and is at most 128 characters, `description` is at most 1024 characters, and every
- * field named in `lists` is a non-empty array. A value Pulumi does not know yet (preview) skips
- * its rule.
+ * field named in `lists` is a non-empty array. A `displayName` or list Pulumi does not know yet
+ * (preview) skips its rules; an unknown `description` already passes, as the placeholder is short.
  *
  * @internal
  */
