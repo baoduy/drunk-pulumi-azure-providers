@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@pulumi/pulumi": "^3.257.0",
+    "@pulumi/pulumi": "^3.274.1",
     "@types/chai": "^4.3.20",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.2.0",
@@ -44,7 +44,7 @@
     "cross-env": "^10.1.0",
     "eslint": "^10.8.1",
     "lint-staged": "^17.3.0",
-    "mocha": "^11.8.0",
+    "mocha": "^12.0.0",
     "prettier": "^3.9.6",
     "sinon": "^19.0.5",
     "tsx": "^4.23.12",
@@ -65,7 +65,7 @@
     "@azure/keyvault-certificates": "^4.10.3",
     "@azure/keyvault-keys": "^4.10.2",
     "@azure/keyvault-secrets": "^4.11.2",
-    "node-forge": "^1.4.0",
+    "node-forge": "^1.5.0",
     "openpgp": "^6.3.1"
   },
   "peerDependencies": {
