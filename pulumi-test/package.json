@@ -21,6 +21,6 @@
         "@azure/identity": "^4.13.1",
         "@drunk-pulumi/azure-providers": "file:/../.out-bin",
         "@pulumi/azure-native": "^3.21.0",
-        "@pulumi/pulumi": "^3.253.0"
+        "@pulumi/pulumi": "^3.274.1"
     }
 }
