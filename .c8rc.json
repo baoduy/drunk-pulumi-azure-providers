@@ -1,0 +1,17 @@
+{
+  "extension": [".ts"],
+  "include": [
+    "src/VaultSecret.ts",
+    "src/VaultKey.ts",
+    "src/VaultCert.ts",
+    "src/AzBase/KeyVaultBase.ts",
+    "src/AzBase/Graph.ts",
+    "src/IntuneRoleDefinition.ts",
+    "src/IntuneRoleAssignment.ts"
+  ],
+  "reporter": ["text", "text-summary"],
+  "all": false,
+  "check-coverage": true,
+  "lines": 80,
+  "statements": 80
+}

@@ -1,11 +1,9 @@
- 
-
 import { ApiManagementClient } from '@azure/arm-apimanagement';
-import { DefaultAzureCredential } from '@azure/identity';
 import * as pulumi from '@pulumi/pulumi';
 
 import { BaseOptions, BaseProvider, BaseResource } from './BaseProvider';
 import { ResourceArgs } from './types';
+import { getCredential, ignoreNotFound } from './AzBase/Helpers';
 
 interface ApimSignInSettingsInputs extends Omit<ResourceArgs, 'resourceName'> {
   serviceName: string;
@@ -13,9 +11,10 @@ interface ApimSignInSettingsInputs extends Omit<ResourceArgs, 'resourceName'> {
   enabled: boolean;
 }
 
-type ApimSignInSettingsOutputs = ApimSignInSettingsInputs
+type ApimSignInSettingsOutputs = ApimSignInSettingsInputs;
 
-class ApimSignInSettingsResourceProvider
+/** @internal */
+export class ApimSignInSettingsResourceProvider
   implements BaseProvider<ApimSignInSettingsInputs, ApimSignInSettingsOutputs>
 {
   constructor(private name: string) {}
@@ -24,7 +23,7 @@ class ApimSignInSettingsResourceProvider
     props: ApimSignInSettingsInputs,
   ): Promise<pulumi.dynamic.CreateResult> {
     const client = new ApiManagementClient(
-      new DefaultAzureCredential(),
+      getCredential(),
       props.subscriptionId,
     );
 
@@ -52,7 +51,7 @@ class ApimSignInSettingsResourceProvider
 
   async delete(id: string, props: ApimSignInSettingsOutputs): Promise<void> {
     const client = new ApiManagementClient(
-      new DefaultAzureCredential(),
+      getCredential(),
       props.subscriptionId,
     );
 
@@ -60,7 +59,7 @@ class ApimSignInSettingsResourceProvider
       .createOrUpdate(props.resourceGroupName, props.serviceName, {
         enabled: true,
       })
-      .catch();
+      .catch(ignoreNotFound);
   }
 }
 
