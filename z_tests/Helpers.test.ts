@@ -65,6 +65,32 @@ describe('Helpers', () => {
       { changes: true, replaces: ['name'] },
     );
   });
+
+  it('diffProps never counts the __provider state key as a change', () => {
+    const inputs = { name: 'a', tags: { x: '1' } };
+    // D1: provider code differs in both, inputs equal
+    assert.deepEqual(
+      diffProps(
+        { ...inputs, __provider: 'old-code' },
+        { ...inputs, __provider: 'new-code' },
+      ),
+      { changes: false, replaces: [] },
+    );
+    // D2: provider code only in olds
+    assert.deepEqual(diffProps({ ...inputs, __provider: 'old-code' }, inputs), {
+      changes: false,
+      replaces: [],
+    });
+    // D3: provider code differs and a replace key differs
+    assert.deepEqual(
+      diffProps(
+        { ...inputs, __provider: 'old-code' },
+        { ...inputs, name: 'b', __provider: 'new-code' },
+        { replaceKeys: ['name', '__provider'] },
+      ),
+      { changes: true, replaces: ['name'] },
+    );
+  });
 });
 
 describe('errorMessage', () => {
