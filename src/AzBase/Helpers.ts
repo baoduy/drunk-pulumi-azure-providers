@@ -2,10 +2,16 @@ import { DefaultAzureCredential, TokenCredential } from '@azure/identity';
 import * as pulumi from '@pulumi/pulumi';
 import { ResourceInfo } from '../types';
 
-let credential: TokenCredential | undefined;
-/** One shared credential per process so the token cache is reused across clients. */
+/**
+ * One shared credential per process so the token cache is reused across clients.
+ * Held on `globalThis`, not in a module variable: Pulumi serializes every dynamic
+ * provider's closure, and a live credential captured from module scope hangs that
+ * serialization forever (DRK-2991).
+ */
 export const getCredential = (): TokenCredential =>
-  (credential ??= new DefaultAzureCredential());
+  ((globalThis as { [k: symbol]: TokenCredential })[
+    Symbol.for('@drunk-pulumi/azure-providers:credential')
+  ] ??= new DefaultAzureCredential());
 
 export const sleep = (seconds: number) =>
   new Promise((resolve) => setTimeout(resolve, seconds * 1000));
