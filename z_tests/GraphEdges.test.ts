@@ -163,6 +163,52 @@ describe('intuneRoleFailures', () => {
     ]);
   });
 
+  // DRK-2961 R1/R2: the scopeType failures carry their reason text.
+  for (const [scopeType, resourceScopes, reason] of [
+    [
+      'allDevices',
+      undefined,
+      'scopeType must be "resourceScope" or "allDevicesAndLicensedUsers"',
+    ],
+    [
+      'allDevicesAndLicensedUsers',
+      ['s'],
+      'scopeType "allDevicesAndLicensedUsers" takes no resourceScopes',
+    ],
+  ] as const) {
+    it(`role assignment check explains scopeType "${scopeType}" with ${resourceScopes ? 'a scope group' : 'no scope group'}`, async () => {
+      const result = await new IntuneRoleAssignmentResourceProvider(
+        'custom-x',
+      ).check(
+        {} as never,
+        {
+          displayName: 'custom-x',
+          roleDefinitionId: 'rd-1',
+          members: ['m'],
+          scopeType,
+          resourceScopes,
+        } as never,
+      );
+
+      expect(result.failures).to.deep.equal([
+        { property: 'scopeType', reason },
+      ]);
+    });
+  }
+
+  it('role assignment check still requires members with the tenant-wide scope', async () => {
+    const result = await new IntuneRoleAssignmentResourceProvider(
+      'custom-x',
+    ).check({} as never, {
+      displayName: 'custom-x',
+      roleDefinitionId: 'rd-1',
+      members: [],
+      scopeType: 'allDevicesAndLicensedUsers',
+    });
+
+    expect(failedProperties(result)).to.deep.equal(['members']);
+  });
+
   it('names displayName when it is absent', () => {
     const failures = intuneRoleFailures({}, []);
 
