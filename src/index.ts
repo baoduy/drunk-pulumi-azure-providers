@@ -1,3 +1,4 @@
+export * from './AccessReview';
 export * from './ApimSignInSettings';
 export * from './ApimSignUpSettings';
 export * from './CdnHttpsEnable';
