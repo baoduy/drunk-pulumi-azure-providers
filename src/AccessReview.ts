@@ -70,25 +70,28 @@ const DEFINITIONS = 'identityGovernance/accessReviews/definitions';
 const REVIEWER_TYPES = ['groupOwners', 'managers', 'self', 'principals'];
 const DEFAULT_DECISIONS = ['none', 'approve', 'deny', 'recommendation'];
 
-/** Each frequency's cycle length (the duration must end before the next cycle) and Graph recurrence pattern. */
+/** Each frequency's cycle length (the duration must end before the next cycle) and month interval (none: weekly). */
 const FREQUENCIES: Record<
   AccessReviewFrequency,
-  { cycleDays: number; pattern: { type: string; interval: number } }
+  { cycleDays: number; months?: number }
 > = {
-  weekly: { cycleDays: 7, pattern: { type: 'weekly', interval: 1 } },
-  monthly: { cycleDays: 28, pattern: { type: 'absoluteMonthly', interval: 1 } },
-  quarterly: {
-    cycleDays: 90,
-    pattern: { type: 'absoluteMonthly', interval: 3 },
-  },
-  semiAnnually: {
-    cycleDays: 180,
-    pattern: { type: 'absoluteMonthly', interval: 6 },
-  },
-  annually: {
-    cycleDays: 365,
-    pattern: { type: 'absoluteMonthly', interval: 12 },
-  },
+  weekly: { cycleDays: 7 },
+  monthly: { cycleDays: 28, months: 1 },
+  quarterly: { cycleDays: 90, months: 3 },
+  semiAnnually: { cycleDays: 180, months: 6 },
+  annually: { cycleDays: 365, months: 12 },
+};
+
+/** Graph requires `dayOfMonth` on `absoluteMonthly`; it is the day of the `YYYY-MM-DD` start date. */
+const patternOf = (frequency: AccessReviewFrequency, startDate: string) => {
+  const { months } = FREQUENCIES[frequency];
+  return months === undefined
+    ? { type: 'weekly', interval: 1 }
+    : {
+        type: 'absoluteMonthly',
+        interval: months,
+        dayOfMonth: Number(startDate.slice(8, 10)),
+      };
 };
 
 /** A Graph access review query; every one carries `queryType: 'MicrosoftGraph'`. */
@@ -167,7 +170,7 @@ const toGraph = (props: AccessReviewInputs) => {
         { '@odata.type': '#microsoft.graph.removeAccessApplyAction' },
       ],
       recurrence: {
-        pattern: FREQUENCIES[frequency].pattern,
+        pattern: patternOf(frequency, startDate),
         range:
           occurrences === undefined
             ? { type: 'noEnd', startDate }
@@ -235,19 +238,16 @@ export class AccessReviewResourceProvider implements BaseProvider<
           'reviewerType "principals" needs a reviewer user or group',
         );
 
-    const cycle = Object.hasOwn(FREQUENCIES, frequency as string)
-      ? FREQUENCIES[frequency as AccessReviewFrequency].cycleDays
-      : undefined;
+    // `?.`: a string that is no frequency (even an `Object` member name) has no `cycleDays`.
+    const cycle = FREQUENCIES[frequency as AccessReviewFrequency]?.cycleDays;
     if (known(frequency) && cycle === undefined)
       fail('frequency', `frequency must be one of ${Object.keys(FREQUENCIES)}`);
-    const duration: unknown = inputs.durationInDays;
-    if (
-      belowOne(duration) ||
-      (typeof duration === 'number' && cycle !== undefined && duration >= cycle)
-    )
+    // A duration Pulumi does not know yet is a string placeholder: every comparison is false.
+    const duration = inputs.durationInDays as number;
+    if (belowOne(duration) || duration >= (cycle ?? Infinity))
       fail(
         'durationInDays',
-        `durationInDays must be 1 to ${cycle === undefined ? 'one day less than the cycle' : cycle - 1}`,
+        'durationInDays must be at least 1 and end before the next cycle',
       );
     if (belowOne(news.occurrences))
       fail('occurrences', 'occurrences must be 1 or more');
