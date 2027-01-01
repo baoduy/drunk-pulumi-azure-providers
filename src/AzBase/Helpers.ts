@@ -57,6 +57,7 @@ export const searchResources = async (
 /**
  * Generic dynamic-provider diff: compares every input key (except output-only keys)
  * and marks the ones in `replaceKeys` as requiring a replacement.
+ * Pulumi's `__provider` state key (the serialized provider code) is never compared.
  */
 export const diffProps = (
   olds: object,
@@ -70,7 +71,10 @@ export const diffProps = (
   const n = news as Record<string, unknown>;
   const keys = new Set([...Object.keys(o), ...Object.keys(n)]);
   const changed = [...keys].filter(
-    (k) => !outputKeys.includes(k) && JSON.stringify(o[k]) !== JSON.stringify(n[k]),
+    (k) =>
+      k !== '__provider' &&
+      !outputKeys.includes(k) &&
+      JSON.stringify(o[k]) !== JSON.stringify(n[k]),
   );
   return {
     changes: changed.length > 0,
