@@ -7,7 +7,8 @@
     "src/AzBase/KeyVaultBase.ts",
     "src/AzBase/Graph.ts",
     "src/IntuneRoleDefinition.ts",
-    "src/IntuneRoleAssignment.ts"
+    "src/IntuneRoleAssignment.ts",
+    "src/AccessReview.ts"
   ],
   "reporter": ["text", "text-summary"],
   "all": false,
