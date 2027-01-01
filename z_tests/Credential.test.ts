@@ -28,7 +28,9 @@ describe('getCredential (DRK-2991)', () => {
   );
 
   it('Scenario: The credential is shared in one process', () => {
-    expect(getCredential()).to.equal(getCredential());
+    const first = getCredential();
+
+    expect(getCredential()).to.equal(first);
   });
 
   describe('Scenario: A resource built after the credential helper ran finishes', () => {
